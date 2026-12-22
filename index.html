@@ -512,7 +512,7 @@ html, body {
   }
 
   function fetchWeather() {
-    return Promise.all([getJson(WX_URL, 9000), getJson(AQ_URL, 9000)]).then(function (r) {
+    return Promise.all([getJson(WX_URL, 12000), getJson(AQ_URL, 12000)]).then(function (r) {
       var w = r[0], a = r[1];
       var snap = {
         wTime: w.current.time,
@@ -538,7 +538,7 @@ html, body {
     var start = isoLocal(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 365));
 
     // 1차: Frankfurter v1 (ECB 기준환율, CORS 확인됨)
-    return getJson("https://api.frankfurter.dev/v1/" + start + ".." + end + "?base=USD&symbols=KRW", 9000)
+    return getJson("https://api.frankfurter.dev/v1/" + start + ".." + end + "?base=USD&symbols=KRW", 12000)
       .then(function (j) {
         var flat = {};
         var rates = (j && j.rates) || {};
@@ -552,7 +552,7 @@ html, body {
       })
       .catch(function () {
         // 2차: Frankfurter v2 (v1 후속 엔드포인트)
-        return getJson("https://api.frankfurter.dev/v2/rates?base=USD&quotes=KRW&from=" + start + "&to=" + end, 9000)
+        return getJson("https://api.frankfurter.dev/v2/rates?base=USD&quotes=KRW&from=" + start + "&to=" + end, 12000)
           .then(function (arr) {
             var flat = {};
             if (Array.isArray(arr)) {
@@ -569,13 +569,22 @@ html, body {
   }
 
   function refreshWeather() {
-    return fetchWeather().then(function (snap) {
+    function goLive(snap) {
       renderWeather(snap, "live");
       lsSet(LS_WX, { savedAt: Date.now(), snap: snap });
-    }).catch(function () {
+    }
+    function goStale() {
       var cached = lsGet(LS_WX);
       var snap = cached && cached.snap && typeof cached.snap.wTime === "string" ? cached.snap : WX_FALLBACK;
       renderWeather(snap, "stale");
+    }
+    return fetchWeather().then(goLive).catch(function () {
+      goStale();
+      // 일시적 지연·실패에 대비해 1.5초 뒤 한 번만 조용히 재시도
+      return new Promise(function (r) { setTimeout(r, 1500); })
+        .then(fetchWeather)
+        .then(goLive)
+        .catch(function () {});
     });
   }
 

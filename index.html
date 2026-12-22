@@ -255,7 +255,7 @@ html, body {
       <span class="meta" id="w-meta">12/23 07:02 기준</span>
     </div>
     <div class="weather-row">
-      <div class="temp-pair" aria-label="최저 2도 최고 9도">
+      <div class="temp-pair" id="temp-pair" aria-label="최저 2도 최고 9도">
         <span class="t-tag low">최저</span><span class="t-low" id="t-low">2°</span>
         <span class="t-slash">/</span>
         <span class="t-tag high">최고</span><span class="t-high" id="t-high">9°</span>
@@ -404,6 +404,7 @@ html, body {
   function renderWeather(s, state) {
     $("t-low").textContent = s.tLow + "°";
     $("t-high").textContent = s.tHigh + "°";
+    $("temp-pair").setAttribute("aria-label", "최저 " + s.tLow + "도 최고 " + s.tHigh + "도");
     $("w-sub").innerHTML = "지금 " + s.tNow + "° · " + wmoText(s.code) + "<br>강수 " + s.pop + "%";
 
     var g10 = pmGrade(s.pm10, false);
